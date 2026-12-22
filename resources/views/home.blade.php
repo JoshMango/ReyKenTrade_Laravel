@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <section class="hero">
-    <div class="scene"><i class="trail"></i><img src="{{ asset('images/track.webp') }}" fetchpriority="high" alt="" width="2020" height="778"></div>
+    <div class="scene"><img src="{{ asset('images/reyken-hero.png') }}" fetchpriority="high" alt="" width="2020" height="778"></div>
     <div class="wrap hero-body">
         <div class="kicker">Premium tires for every drive</div>
         <h1>Own the<br><em>road.</em></h1>

@@ -49,7 +49,6 @@ if (finder) {
                     const values = [...new Set(matching.map((row) => row[i]))].sort();
                     part.length = 1;
                     values.forEach((value) => part.add(new Option(value, value)));
-                    part.options[0].text = window.innerWidth <= 640 ? 'Select' : part.options[0].text;
                     part.value = values.length === 1 && (i === 0 || parts[i - 1].value) ? values[0] : '';
                     part.disabled = i > 0 && !parts[i - 1].value;
                 }
@@ -61,6 +60,15 @@ if (finder) {
             part.parentElement.hidden = false;
             part.addEventListener('change', () => refresh(i + 1));
         });
+        const compact = window.matchMedia('(max-width: 640px)');
+        const prompts = parts.map((part) => part.options[0].text);
+        const updatePrompts = () => {
+            parts.forEach((part, i) => {
+                part.options[0].text = compact.matches ? 'Select' : prompts[i];
+            });
+        };
+        compact.addEventListener('change', updatePrompts);
+        updatePrompts();
         refresh(0);
     }
 }
