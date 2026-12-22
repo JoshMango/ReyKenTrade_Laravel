@@ -1,13 +1,11 @@
 @extends('layouts.app')
-
+@section('title','Order #'.$order->order_id)
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/order_confirmation.css') }}">
-
-<div class="order-confirmation">
-    <h1>Thanks for your order!</h1>
-    <h3>Your order ID is {{ $order->order_id }}</h3>
-    <p class="total-amount">Total Amount: ₱{{ number_format($order->total_amount, 2) }}</p>
-    <p class="status">Status: {{ $order->order_status }}</p>
-    <a href="{{ route('home') }}" class="return-home-btn">Return Home</a>
+<div class="wrap page narrow stack">
+    <div class="kicker">Reyken Traders</div>
+    <h1>{{ session('placed') ? 'Order received' : 'Your receipt' }}</h1>
+    @if(session('placed'))<p>Thank you, {{ auth()->user()->fullname }}. Follow your order in My orders as the seller reviews and prepares it.</p>@endif
+    <x-order :order="$order"/>
+    <div class="spread"><a class="link" href="{{ route('orders.my') }}">My orders <x-icon name="arrow"/></a><button class="btn outline" onclick="window.print()">Print receipt</button></div>
 </div>
 @endsection

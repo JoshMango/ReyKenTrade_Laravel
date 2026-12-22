@@ -4,172 +4,72 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
     public function index(Request $request)
-{
-    $query = Product::query();
-
-    // Search by product name
-    if ($request->has('search') && $request->search) {
-        $query->where('productName', 'like', '%' . $request->search . '%');
-    }
-
-    // Filter by brand
-    if ($request->has('brand') && $request->brand) {
-        $query->where('brand', $request->brand);
-    }
-
-    // Filter by type
-    if ($request->has('type') && $request->type) {
-        $query->where('type', $request->type);
-    }
-
-    // Filter by size
-    if ($request->has('size') && $request->size) {
-        $query->where('size', $request->size);
-    }
-
-    // Filter by price range
-    if ($request->has('min_price') && $request->min_price) {
-        $query->where('productPrice', '>=', $request->min_price);
-    }
-    if ($request->has('max_price') && $request->max_price) {
-        $query->where('productPrice', '<=', $request->max_price);
-    }
-
-    // dropdown values
-    $brands = Product::distinct()->pluck('brand')->filter()->sort()->values();
-    $types = Product::distinct()->pluck('type')->filter()->sort()->values();
-    $sizes = Product::distinct()->pluck('size')->filter()->sort()->values();
-
-    // 🔥 ENABLE PAGINATION HERE
-    $products = $query->paginate(12)->withQueryString();
-    return view('product_listing', compact('products', 'brands', 'types', 'sizes'));
-}
-
-    public function show($id)
     {
-        $product = Product::findOrFail($id);
-        return view('product_info', compact('product'));
-    }
-
-    public function store(Request $request)
-    {
-        // only admins can add products
-        if (!Auth::check() || !Auth::user()->isadmin) {
-            abort(403, 'Unauthorized');
-        }
-
         $request->validate([
-            'productName' => 'required|string',
-            'brand' => 'nullable|string',
-            'size' => 'nullable|string',
-            'type' => 'nullable|string',
-            'load_index' => 'nullable|integer',
-            'speed_rating' => 'nullable|string',
-            'productPrice' => 'required|numeric|min:0',
-            'productDescription' => 'nullable|string',
-            'productImage' => 'required|image|mimes:png,jpg,jpeg',
+            'search' => 'nullable|string|max:100',
+            'brand' => 'nullable|string|max:100',
+            'size' => 'nullable|string|max:40',
+            'type' => 'nullable|string|max:80',
+            'min_price' => 'nullable|numeric|min:0',
+            'max_price' => 'nullable|numeric|min:0',
+            'sort' => 'nullable|in:featured,low,high,new',
         ]);
 
-        $existingProduct = Product::whereRaw('LOWER(productName) = ?', [strtolower($request->productName)])->first();
-        
-        if ($existingProduct) {
-            return back()->withErrors(['product' => 'Product already exists!'])->withInput();
+        $query = Product::listed()->search($request->input('search'));
+        foreach (['brand', 'size', 'type'] as $key) {
+            if ($request->filled($key)) {
+                $query->where($key, $request->input($key));
+            }
+        }
+        if ($request->filled('min_price')) {
+            $query->where('productPrice', '>=', $request->min_price);
+        }
+        if ($request->filled('max_price')) {
+            $query->where('productPrice', '<=', $request->max_price);
+        }
+        match ($request->sort) {
+            'low' => $query->orderBy('productPrice'),
+            'high' => $query->orderByDesc('productPrice'),
+            'new' => $query->orderByDesc('product_id'),
+            default => $query->orderByDesc('bestseller'),
+        };
+        $products = $query->orderBy('product_id')->paginate(12)->withQueryString();
+        $filters = [];
+        foreach (['brand', 'size', 'type'] as $key) {
+            $filters[$key] = Product::listed()->whereNotNull($key)->distinct()->orderBy($key)->pluck($key);
         }
 
-        // preserve original extension and generate a safe, unique filename
-        $extension = $request->file('productImage')->getClientOriginalExtension();
-        $imageName = Str::slug($request->productName) . '-' . time() . '.' . $extension;
-        $request->file('productImage')->storeAs('public/uploads', $imageName);
-
-        $product =             Product::create([
-                'productName' => $request->productName,
-                'brand' => $request->brand,
-                'size' => $request->size,
-                'type' => $request->type,
-                'load_index' => $request->load_index,
-                'speed_rating' => $request->speed_rating,
-                'productPrice' => $request->productPrice,
-                'productDesc' => $request->productDescription,
-                'productImage' => $imageName,
-                'bestseller' => false,
-            ]);
-
-        return back()->with('success', 'Product has been added successfully!');
+        return view('product_listing', compact('products', 'filters'));
     }
 
-    public function update(Request $request, $id)
+    public function show(Product $product)
     {
-        // only admins can update products
-        if (!Auth::check() || !Auth::user()->isadmin) {
-            abort(403, 'Unauthorized');
-        }
+        abort_unless($product->published, 404);
+        $related = Product::available()->whereKeyNot($product->getKey())
+            ->where('size', $product->size)->limit(4)->get();
 
-        $product = Product::findOrFail($id);
-
-        $request->validate([
-            'productName' => 'required|string',
-            'brand' => 'nullable|string',
-            'size' => 'nullable|string',
-            'type' => 'nullable|string',
-            'load_index' => 'nullable|integer',
-            'speed_rating' => 'nullable|string',
-            'productPrice' => 'required|numeric|min:0',
-            'productDescription' => 'nullable|string',
-            'productImage' => 'nullable|image|mimes:png,jpg,jpeg',
-        ]);
-
-        $product->productName = $request->productName;
-        $product->brand = $request->brand;
-        $product->size = $request->size;
-        $product->type = $request->type;
-        $product->load_index = $request->load_index;
-        $product->speed_rating = $request->speed_rating;
-        $product->productPrice = $request->productPrice;
-        $product->productDesc = $request->productDescription;
-
-        if ($request->hasFile('productImage')) {
-            $extension = $request->file('productImage')->getClientOriginalExtension();
-            $imageName = Str::slug($request->productName) . '-' . time() . '.' . $extension;
-            $request->file('productImage')->storeAs('public/uploads', $imageName);
-            $product->productImage = $imageName;
-        }
-
-        $product->save();
-
-        return back()->with('success', 'Product updated successfully!');
+        return view('product_info', compact('product', 'related'));
     }
 
-    public function destroy($id)
+    public function saved()
     {
-        // only admins can delete products
-        if (!Auth::check() || !Auth::user()->isadmin) {
-            abort(403, 'Unauthorized');
-        }
+        $products = Product::listed()->whereKey(session('saved', []))->get();
+        session(['saved' => $products->modelKeys()]);
 
-        $product = Product::findOrFail($id);
-        $product->delete();
-
-        return back()->with('success', 'Product deleted successfully!');
+        return view('saved', compact('products'));
     }
 
-    public function markBestseller($id)
+    public function toggle(Product $product)
     {
-        // only admins can toggle bestseller
-        if (!Auth::check() || !Auth::user()->isadmin) {
-            abort(403, 'Unauthorized');
-        }
+        abort_unless($product->published, 404);
+        $ids = collect(session('saved', []));
+        $remove = $ids->contains($product->getKey());
+        session(['saved' => ($remove ? $ids->diff([$product->getKey()]) : $ids->push($product->getKey()))->values()->all()]);
 
-        $product = Product::findOrFail($id);
-        $product->bestseller = !$product->bestseller;
-        $product->save();
-
-        return back()->with('success', 'Bestseller status updated!');
+        return back()->with('success', $remove ? 'Removed from saved tires.' : 'Tire saved for this session.');
     }
 }

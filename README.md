@@ -1,67 +1,48 @@
-# Reyken Traders - Laravel Migration
+# Reyken Traders
 
-This is the Laravel version of the Reyken Traders e-commerce website.
+A Philippine tire storefront built with Laravel 12 and Blade. The storefront uses bundled CSS, JavaScript and fonts. No frontend build step is needed to browse the store.
 
-## Setup Instructions
+## Local development
 
-1. **Install Dependencies**
-   ```bash
-   cd reykentrade_laravel
-   composer install
-   ```
+Use PHP 8.2 or later with the Laravel extensions and PDO SQLite, plus Composer. Run these commands in PowerShell for a new checkout.
 
-2. **Configure Environment**
-   - Copy `.env.example` to `.env` if not already done
-   - Update database credentials in `.env`:
-     ```
-     DB_CONNECTION=mysql
-     DB_HOST=localhost
-     DB_PORT=3306
-     DB_DATABASE=s24000041_reykentraders
-     DB_USERNAME=s24000041_reykentraders
-     DB_PASSWORD=babclarencereve
-     ```
+```powershell
+composer install
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+php artisan key:generate
+if (!(Test-Path database/database.sqlite)) { New-Item database/database.sqlite -ItemType File }
+php artisan migrate
+php artisan db:seed
+php artisan storage:link
+php artisan serve
+```
 
-3. **Run Migrations**
-   ```bash
-   php artisan migrate
-   ```
+Open [the local store](http://127.0.0.1:8000). For an existing installation keep your application key, database and uploads. Back up the database before running pending migrations. Set your database connection through the environment. The sample product seeder copies the bundled photos into public storage and skips matching product names. Skip seeding for a live store.
 
-4. **Create Storage Link**
-   ```bash
-   php artisan storage:link
-   ```
-   (This links `public/storage` to `storage/app/public` for uploaded images)
+## Seller access
 
-5. **Start Development Server**
-   ```bash
-   php artisan serve
-   ```
+Register a customer account. An operator with console access can promote an existing account after verifying its identity. Replace the example username with the registered username.
 
-6. **Access the Application**
-   - Open your browser and go to `http://localhost:8000`
+```sh
+php artisan shop:promote your_username
+```
 
-## Key Changes from Original
+Sign back in and open Inventory. There is no shared seller password. Use separate seller and customer accounts. Sellers can archive and republish tires, mark bestsellers, and manage orders. Blank stock means untracked. A zero quantity means sold out. The maximum quantity per tire per order is 99.
 
-- All backend logic moved from JavaScript to PHP controllers
-- JavaScript now only handles UI/styling interactions
-- Form submissions replace AJAX/fetch calls
-- Server-side rendering replaces client-side data fetching
-- Laravel authentication replaces session-based auth
-- Eloquent ORM replaces raw SQL queries
+## Operations
 
-## Features
+- The catalog includes sample pricing, sizes, specifications and images. Verify each listing and set stock before accepting live orders.
+- Guests keep their cart in the session. Signing in merges the cart into the customer account. Saved tires last until the session ends.
+- Checkout uses Philippine peso amounts and Philippine mobile numbers. The total is the sum of the line items. There is no separate delivery fee, tax engine or carrier integration.
+- Cash on Delivery is enabled. Set both `GCASH_NUMBER` and `GCASH_NAME` only after confirming the recipient. This provides manual GCash reference collection. Verify the transfer separately before confirming an order. No automated payment processing or refunds are implemented.
+- Pending orders retain the legacy database value `Undelivered`. Follow the sequence Pending → Confirmed → Shipped → Delivered. Rejecting a pending or confirmed order restores tracked inventory. Delivered and rejected orders remain in history.
+- Password recovery uses Laravel mail. Local mail defaults to the log. Configure a mail transport, sender and `APP_URL` for real email delivery.
+- Keep the database, credentials and logs out of Git. Rotate credentials previously committed to repository history. For deployment use HTTPS, a web root of `public/`, `APP_ENV=production`, `APP_DEBUG=false`, secure session cookies and persistent storage. The development server is for local use.
 
-- User authentication (login/register)
-- Product listing and search
-- Shopping cart functionality
-- Order processing
-- Seller dashboard for product management
-- Order management for sellers
+## Tests
 
-## Notes
+`php artisan test` runs the storefront tests with in-memory SQLite. The suite covers catalog search, cart merging, checkout, pricing, inventory, receipts, account updates, password resets and seller access.
 
-- All images should be in `storage/app/public/uploads/`
-- CSS and JavaScript files are in `public/css/` and `public/scripts/`
-- Views use Blade templating engine
-- All routes are defined in `routes/web.php`
+## Assets
+
+Inter and Barlow Condensed are bundled with their licenses in [public/fonts](public/fonts). The tire photos are the supplied catalog files in [uploads](uploads). The [campaign artwork notes](ARTWORK.md) document the original generated landing page assets.

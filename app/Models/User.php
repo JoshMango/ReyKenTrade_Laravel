@@ -18,11 +18,12 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $table = 'userdata';
+
     protected $primaryKey = 'user_id';
-    
+
     protected $fillable = [
         'username',
-        'fullname',
+        'fullname', 'mobile', 'delivery_address',
         'email',
         'age',
         'password',
@@ -51,17 +52,17 @@ class User extends Authenticatable
             'isadmin' => 'boolean',
         ];
     }
-    
+
     public function cartItems()
     {
         return $this->hasMany(Cart::class, 'user_id', 'user_id');
     }
-    
+
     public function orders()
     {
         return $this->hasMany(Order::class, 'user_id', 'user_id');
     }
-    
+
     public function isSeller()
     {
         return $this->isadmin == 1;

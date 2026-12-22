@@ -3,77 +3,87 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Basket;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
 {
-    public function showLogin()
-    {
-        return view('login');
-    }
-
     public function login(Request $request)
     {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ]);
-
-        $user = User::where('username', $request->username)->first();
-
-        if ($user && Hash::check($request->password, $user->password)) {
-            Auth::login($user);
-            
-            if ($user->isadmin) {
-                return redirect()->route('seller.landing');
-            }
-            
-            return redirect()->route('home');
+        $credentials = $request->validate(['username' => 'required|string|max:255', 'password' => 'required|string']);
+        if (! Auth::attempt($credentials)) {
+            return back()->withErrors(['login' => 'Incorrect username or password.'])->onlyInput('username');
         }
 
-        return back()->withErrors(['login' => 'Invalid username or password.'])->withInput();
-    }
-
-    public function showRegister()
-    {
-        return view('registration');
+        return $this->signedIn($request);
     }
 
     public function register(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'fullname' => 'required|string',
-            'username' => 'required|string|unique:userdata,username',
-            'password' => 'required|string|min:6',
-            'confirmpass' => 'required|string|same:password',
-            'email' => 'required|email|unique:userdata,email',
-            'age' => 'nullable|integer',
+        $data = $request->validate([
+            'fullname' => 'required|string|max:150',
+            'username' => 'required|string|alpha_dash:ascii|min:3|max:60|unique:userdata,username',
+            'email' => 'required|email|max:255|unique:userdata,email',
+            'password' => 'required|string|min:8|max:72|confirmed',
         ]);
+        Auth::login(User::create($data));
 
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
-
-        $user = User::create([
-            'fullname' => $request->fullname,
-            'username' => $request->username,
-            'password' => Hash::make($request->password),
-            'email' => $request->email,
-            'age' => $request->age,
-            'isadmin' => false,
-        ]);
-
-        Auth::login($user);
-
-        return redirect()->route('home');
+        return $this->signedIn($request);
     }
 
-    public function logout()
+    private function signedIn(Request $request)
+    {
+        $request->session()->regenerate();
+        if ($request->user()->isSeller()) {
+            $request->session()->forget(['basket', 'url.intended']);
+
+            return to_route('seller.landing');
+        }
+        app(Basket::class)->merge();
+        if ($request->session()->has('notice')) {
+            return to_route('cart.index');
+        }
+
+        return redirect()->intended(route('home'));
+    }
+
+    public function email(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+        Password::sendResetLink($request->only('email'));
+
+        return back()->with('success', 'If that email is registered, a reset link will be sent.');
+    }
+
+    public function reset(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email', 'token' => 'required|string',
+            'password' => 'required|string|min:8|max:72|confirmed',
+            'password_confirmation' => 'required|string',
+        ]);
+        $status = Password::reset($credentials, function (User $user, string $password) {
+            $user->update(['password' => $password]);
+            if (config('session.driver') === 'database') {
+                \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->getKey())->delete();
+            }
+            event(new PasswordReset($user));
+        });
+
+        return $status === Password::PasswordReset
+            ? to_route('login')->with('success', 'Your password has been updated. Sign in to continue.')
+            : back()->withErrors(['email' => __($status)]);
+    }
+
+    public function logout(Request $request)
     {
         Auth::logout();
-        return redirect()->route('home');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return to_route('home');
     }
 }

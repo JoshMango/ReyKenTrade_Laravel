@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\DB;
 
 class ProductSeeder extends Seeder
 {
@@ -14,11 +13,6 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
-        // Clear existing products first (disable foreign key checks to allow truncate)
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        Product::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
-
         // Define products with their details including tire attributes
         $products = [
             [
@@ -202,14 +196,14 @@ class ProductSeeder extends Seeder
                 'bestseller' => false,
             ],
             [
-                'name' => 'Tire Example',
-                'brand' => 'Generic',
+                'name' => 'All-Season 185',
+                'brand' => 'Unbranded',
                 'size' => '185/65R15',
                 'type' => 'All-Season',
                 'load_index' => 88,
                 'speed_rating' => 'T',
                 'price' => 2500.00,
-                'description' => 'Standard tire example with basic features. Suitable for regular driving conditions.',
+                'description' => 'An everyday all-season tire for city driving.',
                 'image' => 'Tire Example.png',
                 'bestseller' => false,
             ],
@@ -263,27 +257,26 @@ class ProductSeeder extends Seeder
             ],
         ];
 
-        // Source directory for old images
-        $sourceDir = dirname(dirname(dirname(__DIR__))) . '/oldReykentrade/uploads';
+        $sourceDir = base_path('uploads');
         // Destination directory in Laravel storage
         $destDir = storage_path('app/public/uploads');
 
         // Create destination directory if it doesn't exist
-        if (!File::exists($destDir)) {
+        if (! File::exists($destDir)) {
             File::makeDirectory($destDir, 0755, true);
         }
 
         foreach ($products as $productData) {
-            $sourcePath = $sourceDir . '/' . $productData['image'];
-            $destPath = $destDir . '/' . $productData['image'];
+            $sourcePath = $sourceDir.'/'.$productData['image'];
+            $destPath = $destDir.'/'.$productData['image'];
 
             // Copy image if it exists
-            if (File::exists($sourcePath)) {
+            if (! File::exists($destPath) && File::exists($sourcePath)) {
                 File::copy($sourcePath, $destPath);
             }
 
             // Create product in database
-            Product::create([
+            Product::firstOrCreate(['productName' => $productData['name']], [
                 'productName' => $productData['name'],
                 'brand' => $productData['brand'],
                 'size' => $productData['size'],

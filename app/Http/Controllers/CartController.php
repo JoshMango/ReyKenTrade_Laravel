@@ -2,79 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Cart;
 use App\Models\Product;
+use App\Services\Basket;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
+    public function __construct(private Basket $basket) {}
+
     public function index()
     {
-        $cartItems = Cart::where('user_id', Auth::id())
-            ->with('product')
-            ->get();
+        abort_if(auth()->user()?->isSeller(), 403);
 
-        $total = $cartItems->sum(function ($item) {
-            return $item->product->productPrice * $item->quantity;
-        });
-
-        return view('shopping_cart', compact('cartItems', 'total'));
+        return view('shopping_cart', ['lines' => $this->basket->lines()]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'product_id' => 'required|exists:productdata,product_id',
-            'quantity' => 'required|integer|min:1',
-        ]);
+        $request->validate(['product_id' => 'required|integer', 'quantity' => 'required|integer|between:1,99']);
+        $this->basket->change(Product::listed()->findOrFail($request->product_id), $request->integer('quantity'), true);
 
-        if (Auth::user()->isadmin) {
-            return back()->withErrors(['cart' => 'Sellers cannot add items to cart.']);
-        }
-
-        $existingCartItem = Cart::where('user_id', Auth::id())
-            ->where('product_id', $request->product_id)
-            ->first();
-
-        if ($existingCartItem) {
-            $existingCartItem->quantity += $request->quantity;
-            $existingCartItem->save();
-        } else {
-            Cart::create([
-                'user_id' => Auth::id(),
-                'product_id' => $request->product_id,
-                'quantity' => $request->quantity,
-            ]);
-        }
-
-        return back()->with('success', 'Item added to cart!');
+        return back()->with('success', 'Added to your cart.')->with('showCart', true);
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request, Product $product)
     {
-        $request->validate([
-            'quantity' => 'required|integer|min:1',
-        ]);
+        $request->validate(['quantity' => 'required|integer|between:1,99']);
+        $this->basket->change($product, $request->integer('quantity'));
 
-        $cartItem = Cart::where('cart_id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-
-        $cartItem->quantity = $request->quantity;
-        $cartItem->save();
-
-        return back()->with('success', 'Cart updated!');
+        return back()->with('success', 'Cart updated.');
     }
 
-    public function destroy($id)
+    public function destroy(Product $product)
     {
-        $cartItem = Cart::where('cart_id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
+        $this->basket->change($product, 0);
 
-        $cartItem->delete();
-
-        return back()->with('success', 'Item removed from cart!');
+        return back()->with('success', 'Tire removed.');
     }
 }

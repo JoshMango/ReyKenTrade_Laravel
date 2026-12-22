@@ -1,8 +1,12 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+Artisan::command('shop:promote {username}', function () {
+    $user = User::where('username', $this->argument('username'))->firstOrFail();
+    if ($this->confirm("Grant seller access to {$user->username} ({$user->email})?")) {
+        $user->update(['isadmin' => true]);
+        $this->info('Seller access enabled.');
+    }
+})->purpose('Grant an existing account seller access');

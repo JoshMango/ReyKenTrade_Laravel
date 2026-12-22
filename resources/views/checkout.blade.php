@@ -1,34 +1,38 @@
 @extends('layouts.app')
-
+@section('title','Checkout')
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/checkout_page.css') }}">
-
-<div class="checkout-content">
-    <div class="checkout-text">
-        <h1>Hey, {{ auth()->user()->username }}!</h1>
-    </div>
-    <hr>
-    <div checkout-form>
-        <form method="POST" action="{{ route('orders.store') }}" name="payment-form" class="payment-form">
-            @csrf
-            <h3>Choose your payment method</h3>
-            <input type="radio" name="payment_method" id="GCash" value="GCash" required>
-            <label class="method-label" for="GCash">GCash</label>
-            <input type="radio" name="payment_method" id="PayPal" value="GPay" required>
-            <label class="method-label" for="PayPal">GPay</label>
-            <input type="radio" name="payment_method" id="CoD" value="Cash on Delivery" required>
-            <label class="method-label" for="CoD">Cash on Delivery</label>
-            <h4>Proceed to pay here 0919325984 for Gcash transactions</h4>
-            <h4>Enter reference number(otherwise order will be rejected)
-                <input type="text" name="reference" placeholder="For Gcash payment">
-            </h4>
-            <h3>Home Address</h3>
-            <input type="text" placeholder="Address" class="customer-info" name="shipping_address" required>
-            <input type="text" placeholder="Phone Number" class="customer-info" name="phonenumber" required>
-            <h3 id="checkout-total-amount">Total: ₱{{ number_format($total, 2) }}</h3>
-            <input type="submit" id="payment-submit" name="payment-submit" value="Proceed with Payment">
-        </form>
-    </div>
+<div class="wrap page">
+    <div class="spread heading"><h1>Checkout</h1><a class="link" href="{{ route('cart.index') }}"><x-icon name="back"/> Edit cart</a></div>
+    <form action="{{ route('orders.store') }}" method="post" class="split">
+        @csrf
+        <div class="stack panel">
+            <h2>Delivery</h2>
+            <input type="hidden" name="review" value="{{ $review }}">
+            <label>Recipient name<input name="recipient" maxlength="150" value="{{ old('recipient',auth()->user()->fullname) }}" required></label>
+            <label>Mobile number<input name="phonenumber" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX" value="{{ old('phonenumber',auth()->user()->mobile) }}" required></label>
+            <label>Full delivery address<textarea autocomplete="street-address" name="shipping_address" placeholder="House number, street, barangay, city, province and postal code" minlength="10" maxlength="500" rows="3" required>{{ old('shipping_address',auth()->user()->delivery_address) }}</textarea></label>
+            <label>Payment method
+                <select name="payment_method" id="payment">
+                    <option>Cash on Delivery</option>
+                    @if($gcash)<option @selected(old('payment_method')==='GCash')>GCash</option>@endif
+                </select>
+            </label>
+            <fieldset id="gcash" hidden disabled>
+                @if($gcash)
+                <p>GCash recipient: {{ config('shop.gcash_name') }} · {{ config('shop.gcash_number') }}. The seller verifies your payment manually before confirming the order.</p>
+                <label>GCash reference number<input name="reference" inputmode="numeric" value="{{ old('reference') }}" required></label>
+                @endif
+            </fieldset>
+        </div>
+        <aside class="stack panel">
+            <h2>Order summary</h2>
+            @foreach($lines as $line)
+                <div class="spread"><span>{{ $line->quantity }} × {{ $line->product->productName }}<br><small class="muted">{{ $line->product->size }}</small></span><strong>₱{{ number_format($line->cents/100,2) }}</strong></div>
+            @endforeach
+            <div class="spread total"><span>Total</span> ₱{{ number_format($lines->sum('cents')/100,2) }}</div>
+            <p>Check your tire size and delivery details before placing your order.</p>
+            <button class="btn">Place order <x-icon name="arrow"/></button>
+        </aside>
+    </form>
 </div>
 @endsection
-
