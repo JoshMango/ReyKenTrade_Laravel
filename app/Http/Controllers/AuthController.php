@@ -53,6 +53,9 @@ class AuthController extends Controller
     public function email(Request $request)
     {
         $request->validate(['email' => 'required|email']);
+        if (app()->isProduction() && in_array(config('mail.default'), ['log', 'array'], true)) {
+            return back()->withErrors(['email' => 'Password reset email is temporarily unavailable.']);
+        }
         Password::sendResetLink($request->only('email'));
 
         return back()->with('success', 'If that email is registered, a reset link will be sent.');

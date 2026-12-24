@@ -51,7 +51,7 @@ class Product extends Model
 
         return $query->where(function ($q) use ($term) {
             foreach (['productName', 'brand', 'size', 'type'] as $field) {
-                $q->orWhere($field, 'like', '%'.$term.'%');
+                $q->orWhereLike($field, '%'.$term.'%');
             }
         });
     }

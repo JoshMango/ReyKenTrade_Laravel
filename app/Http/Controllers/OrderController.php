@@ -121,7 +121,7 @@ class OrderController extends Controller
         $request->validate(['status' => ['nullable', Rule::in($statuses)], 'search' => 'nullable|string|max:100']);
         $orders = Order::with(['user', 'items.product'])
             ->when($request->filled('status'), fn ($q) => $q->where('order_status', $request->status))
-            ->when($request->filled('search'), fn ($q) => $q->where(fn ($q) => $q->where('order_id', (int) $request->search)->orWhereHas('user', fn ($u) => $u->where('fullname', 'like', '%'.$request->search.'%'))))
+            ->when($request->filled('search'), fn ($q) => $q->where(fn ($q) => $q->where('order_id', (int) $request->search)->orWhereHas('user', fn ($u) => $u->whereLike('fullname', '%'.$request->search.'%'))))
             ->latest('order_id')->paginate(10)->withQueryString();
 
         return view('seller_orders', ['orders' => $orders, 'transitions' => self::TRANSITIONS]);

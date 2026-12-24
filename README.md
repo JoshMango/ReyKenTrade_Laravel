@@ -43,6 +43,18 @@ Sign back in and open Inventory. There is no shared seller password. Use separat
 
 `php artisan test` runs the storefront tests with in-memory SQLite. The suite covers catalog search, cart merging, checkout, pricing, inventory, receipts, account updates, password resets and seller access.
 
+## Railway and Supabase
+
+Railway builds the Laravel app from GitHub with Railpack. The production service uses Supabase PostgreSQL over TLS and a persistent Railway volume for photos. Each developer can keep an independent SQLite database. Local data does not automatically synchronize with production.
+
+1. Provision a PostgreSQL login with access to a private `reyken` schema. Grant it USAGE and CREATE on that schema for Laravel migrations. Keep the schema outside the Supabase Data API. Do not grant access to the `anon` or `authenticated` roles.
+2. Mount a persistent volume at `/app/storage/app/public` before starting the Railway service. Set `RAILPACK_PHP_EXTENSIONS=pdo_pgsql` and `RAILPACK_SKIP_MIGRATIONS=true`. The startup script runs migrations before Railpack starts the web server.
+3. Set a unique production `APP_KEY`, the HTTPS `APP_URL`, and `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` as private service variables. Use port 5432 on the direct connection with IPv6 egress enabled, or use the Supabase session pooler and its project-qualified username. Never commit credentials.
+4. Use database-backed sessions and cache, synchronous queues, and a real mail transport for password recovery. Production password reset requests are disabled when the mailer is set to log or array.
+5. `deploy/railway.sh` runs pending migrations and `shop:initialize`. The first run populates an empty catalog and copies missing bundled photos. Later starts retain seller changes and uploaded files. Check `/up`, the storefront, product images and cart after deployment.
+
+Only run database tests against a disposable database. The test suite resets the schema. Keep production credentials out of the local test environment.
+
 ## Assets
 
 Inter and Barlow Condensed are bundled with their licenses in [public/fonts](public/fonts). The tire photos are the supplied catalog files in [uploads](uploads). The [campaign artwork notes](ARTWORK.md) document the original generated landing page assets.

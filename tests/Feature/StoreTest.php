@@ -56,17 +56,17 @@ class StoreTest extends TestCase
 
     public function test_browsing_saved_tires_and_archived_products(): void
     {
-        foreach (['/', '/products', '/products/1', '/cart', '/login', '/register', '/forgot-password', '/faq', '/saved'] as $path) {
+        foreach (['/', '/products', route('products.show', $this->tire), '/cart', '/login', '/register', '/forgot-password', '/faq', '/saved'] as $path) {
             $this->get($path)->assertOk();
         }
-        $this->get('/products?search=touring&size=205%2F55R16&sort=low')->assertSee('Sample touring');
+        $this->get('/products?search=TOURING&size=205%2F55R16&sort=low')->assertSee('Sample touring');
         $this->get('/products?max_price=4000')->assertDontSee('Sample touring');
-        $this->post('/saved/1')->assertRedirect();
+        $this->post(route('saved.toggle', $this->tire))->assertRedirect();
         $this->get('/saved')->assertSee('Sample touring');
-        $this->post('/saved/1');
+        $this->post(route('saved.toggle', $this->tire));
         $this->get('/saved')->assertDontSee('Sample touring');
         $this->tire->update(['published' => false]);
-        $this->get('/products/1')->assertNotFound();
+        $this->get(route('products.show', $this->tire))->assertNotFound();
         $this->get('/products')->assertDontSee('Sample touring');
         $this->add()->assertNotFound();
     }
@@ -82,21 +82,21 @@ class StoreTest extends TestCase
         ])->assertRedirect('/checkout');
         $this->assertFalse(User::sole()->isSeller());
         $this->assertDatabaseHas('cartdata', ['quantity' => 2]);
-        $this->put('/cart/1', ['quantity' => 4]);
+        $this->put(route('cart.update', $this->tire), ['quantity' => 4]);
         $this->get('/checkout')->assertOk()->assertSee('17,001.40');
-        $this->delete('/cart/1');
+        $this->delete(route('cart.destroy', $this->tire));
         $this->get('/checkout')->assertRedirect('/cart');
     }
 
     public function test_sign_in_merges_an_existing_cart_and_respects_stock(): void
     {
         $user = User::factory()->create();
-        $user->cartItems()->create(['product_id' => 1, 'quantity' => 1]);
+        $user->cartItems()->create(['product_id' => $this->tire->getKey(), 'quantity' => 1]);
         $this->add();
         $this->post('/login', ['username' => $user->username, 'password' => 'password'])->assertRedirect('/');
         $this->assertDatabaseHas('cartdata', ['quantity' => 3]);
         $this->add()->assertSessionHasErrors('quantity');
-        $this->put('/cart/1', ['quantity' => 0])->assertSessionHasErrors('quantity');
+        $this->put(route('cart.update', $this->tire), ['quantity' => 0])->assertSessionHasErrors('quantity');
         $this->post('/logout')->assertRedirect('/');
         $this->get('/cart')->assertSee('Your cart is empty');
     }
@@ -109,12 +109,12 @@ class StoreTest extends TestCase
         $this->post('/orders', $this->shipping + ['review' => session('reviewed')])->assertRedirect('/cart');
         $this->assertDatabaseCount('orderdata', 1);
         $this->tire->update(['productPrice' => 400, 'productName' => 'Renamed', 'published' => false]);
-        $this->get('/orders/confirmation/1')->assertOk()->assertSee('Sample touring')->assertSee('4,250.35');
-        $this->actingAs(User::factory()->create())->get('/orders/confirmation/1')->assertNotFound();
+        $this->get(route('order.confirmation', $order))->assertOk()->assertSee('Sample touring')->assertSee('4,250.35');
+        $this->actingAs(User::factory()->create())->get(route('order.confirmation', $order))->assertNotFound();
         $this->actingAs(User::factory()->create(['isadmin' => true]));
         $this->get('/seller/orders')->assertOk()->assertSee('Sample touring');
         foreach (['Confirmed', 'Shipped', 'Delivered'] as $status) {
-            $this->put('/orders/1/status', ['order_status' => $status])->assertSessionHasNoErrors();
+            $this->put(route('orders.updateStatus', $order), ['order_status' => $status])->assertSessionHasNoErrors();
             $this->assertSame($status, $order->refresh()->order_status);
         }
         $this->actingAs($customer)->get('/my-orders')->assertOk()->assertSee('Delivered')->assertSee('Sample touring');
@@ -123,17 +123,17 @@ class StoreTest extends TestCase
     public function test_seller_access_and_order_transitions(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->purchase();
+        $order = $this->purchase();
         $this->get('/seller')->assertForbidden();
         $this->get('/seller/orders')->assertForbidden();
-        $this->post('/products/1/visibility')->assertForbidden();
-        $this->put('/orders/1/status', ['order_status' => 'Rejected'])->assertForbidden();
+        $this->post(route('products.visibility', $this->tire))->assertForbidden();
+        $this->put(route('orders.updateStatus', $order), ['order_status' => 'Rejected'])->assertForbidden();
         $this->actingAs(User::factory()->create(['isadmin' => true]));
         $this->get('/checkout')->assertForbidden();
         $this->add()->assertForbidden();
-        $this->put('/orders/1/status', ['order_status' => 'Delivered'])->assertSessionHasErrors('order_status');
-        $this->put('/orders/1/status', ['order_status' => 'Rejected'])->assertRedirect();
-        $this->put('/orders/1/status', ['order_status' => 'Rejected'])->assertSessionHasErrors('order_status');
+        $this->put(route('orders.updateStatus', $order), ['order_status' => 'Delivered'])->assertSessionHasErrors('order_status');
+        $this->put(route('orders.updateStatus', $order), ['order_status' => 'Rejected'])->assertRedirect();
+        $this->put(route('orders.updateStatus', $order), ['order_status' => 'Rejected'])->assertSessionHasErrors('order_status');
         $this->assertSame(4, $this->tire->refresh()->stock);
     }
 
@@ -162,7 +162,7 @@ class StoreTest extends TestCase
         config(['shop.gcash_number' => 'test', 'shop.gcash_name' => 'test']);
         $this->get('/checkout')->assertSee('GCash');
         $this->post('/orders', $gcash)->assertSessionHasErrors('reference');
-        $this->post('/orders', $gcash + ['reference' => '1234567890', 'review' => session('reviewed')])->assertRedirect('/orders/confirmation/1');
+        $this->post('/orders', $gcash + ['reference' => '1234567890', 'review' => session('reviewed')])->assertRedirect(route('order.confirmation', Order::sole()));
         $this->assertDatabaseHas('orderdata', ['refNumber' => '1234567890']);
     }
 
@@ -170,7 +170,7 @@ class StoreTest extends TestCase
     {
         Storage::fake('public');
         $this->actingAs(User::factory()->create(['isadmin' => true]));
-        foreach (['/seller', '/seller/products/new', '/seller/products/1', '/seller/orders', '/products/1'] as $path) {
+        foreach (['/seller', '/seller/products/new', route('seller.edit', $this->tire), '/seller/orders', route('products.show', $this->tire)] as $path) {
             $this->get($path)->assertOk();
         }
         $data = [
@@ -179,14 +179,14 @@ class StoreTest extends TestCase
         ];
         $file = UploadedFile::fake()->createWithContent('test.png', file_get_contents(base_path('uploads/FRD16.png')));
         $this->post('/products', $data + ['productImage' => $file])->assertSessionHasNoErrors();
-        $product = Product::findOrFail(2);
+        $product = Product::where('productName', 'New tire')->sole();
         Storage::disk('public')->assertExists('uploads/'.$product->productImage);
-        $this->put('/products/2', ['stock' => 2] + $data)->assertSessionHasNoErrors();
+        $this->put(route('products.update', $product), ['stock' => 2] + $data)->assertSessionHasNoErrors();
         $this->assertSame(2, $product->refresh()->stock);
-        $this->post('/products/2/visibility');
-        $this->get('/products/2')->assertNotFound();
-        $this->post('/products/2/visibility');
-        $this->get('/products/2')->assertOk();
+        $this->post(route('products.visibility', $product));
+        $this->get(route('products.show', $product))->assertNotFound();
+        $this->post(route('products.visibility', $product));
+        $this->get(route('products.show', $product))->assertOk();
     }
 
     public function test_account_defaults_and_stale_checkout_tabs(): void
@@ -197,7 +197,7 @@ class StoreTest extends TestCase
         $this->add();
         $this->get('/checkout')->assertSee('Test Recipient')->assertSee('Sample city address');
         $firstReview = session('reviewed');
-        $this->put('/cart/1', ['quantity' => 1]);
+        $this->put(route('cart.update', $this->tire), ['quantity' => 1]);
         $this->get('/checkout');
         $this->post('/orders', $this->shipping + ['review' => $firstReview])->assertRedirect('/cart');
         $this->assertDatabaseCount('orderdata', 0);
