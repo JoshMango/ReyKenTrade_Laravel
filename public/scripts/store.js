@@ -8,8 +8,15 @@ function closeMenus() {
 }
 
 menu?.addEventListener('click', () => {
+    if (account) account.open = false;
     const open = document.querySelector('#nav').classList.toggle('open');
     menu.setAttribute('aria-expanded', String(open));
+});
+account?.addEventListener('toggle', () => {
+    if (account.open) {
+        menu.setAttribute('aria-expanded', 'false');
+        document.querySelector('#nav').classList.remove('open');
+    }
 });
 document.addEventListener('click', (event) => {
     if (!event.target.closest('.account, .menu')) closeMenus();
@@ -24,7 +31,15 @@ document.querySelectorAll('[data-open]').forEach((button) => {
 document.querySelectorAll('dialog').forEach((dialog) => {
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
-        if (event.target === dialog && !dialog.matches(':hover')) dialog.close();
+        if (event.target !== dialog) return;
+        const bounds = dialog.getBoundingClientRect();
+        if (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+        )
+            dialog.close();
     });
 });
 const toast = document.querySelector('.toast');
@@ -60,7 +75,7 @@ if (finder) {
             part.parentElement.hidden = false;
             part.addEventListener('change', () => refresh(i + 1));
         });
-        const compact = window.matchMedia('(max-width: 640px)');
+        const compact = window.matchMedia('(max-width: 1020px)');
         const prompts = parts.map((part) => part.options[0].text);
         const updatePrompts = () => {
             parts.forEach((part, i) => {
@@ -118,3 +133,105 @@ if (checkout) {
     });
     window.addEventListener('pageshow', reviewChanges);
 }
+// Use the same photo order for thumbnails, arrows and touch gestures.
+const deck = document.querySelector('.hero');
+if (deck?.querySelector('.slide-nav')) {
+    const scenes = deck.querySelectorAll('.scene');
+    const stories = deck.querySelectorAll('.story');
+    const tabs = deck.querySelectorAll('.previews button');
+    const probe = deck.querySelector('.probe');
+    let index = 0;
+    function showStory(next) {
+        index = (next + tabs.length) % tabs.length;
+        tabs.forEach((tab, i) => {
+            tab.setAttribute('aria-pressed', String(i === index));
+            scenes[i].hidden = stories[i].hidden = i !== index;
+        });
+        deck.querySelector('.counter b').textContent = String(index + 1).padStart(2, '0');
+        deck.querySelector('.counter i').style.transform = 'translateX(' + index * 100 + '%)';
+        probe.hidden = index !== 0;
+    }
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => showStory(i)));
+    deck.querySelectorAll('[data-move]').forEach((button) => {
+        button.addEventListener('click', () => showStory(index + Number(button.dataset.move)));
+    });
+    let start;
+    deck.addEventListener(
+        'touchstart',
+        (e) => {
+            start = e.touches.length === 1 ? e.touches[0] : null;
+        },
+        { passive: true },
+    );
+    deck.addEventListener('touchend', (e) => {
+        if (!start) return;
+        const dx = start.clientX - e.changedTouches[0].clientX;
+        const dy = start.clientY - e.changedTouches[0].clientY;
+        if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 1.5)) showStory(index + Math.sign(dx));
+        start = null;
+    });
+    deck.querySelector('.slide-nav').hidden = false;
+}
+document.querySelectorAll('[data-terrain]').forEach((link) => {
+    const update = () => {
+        document.querySelector('.terrain-art').className = 'terrain-art ' + link.dataset.terrain;
+    };
+    link.addEventListener('mouseenter', update);
+    link.addEventListener('focus', update);
+});
+document.querySelector('[data-finder]').addEventListener('click', (event) => {
+    if (!finder) return;
+    event.preventDefault();
+    event.target.closest('dialog').close();
+    finder.scrollIntoView({ block: 'center' });
+    finder.querySelector('label:not([hidden]) select').focus({ preventScroll: true });
+});
+const filters = document.querySelector('.filters');
+if (filters) {
+    const small = window.matchMedia('(max-width: 850px)');
+    const collapse = () => {
+        filters.open = !small.matches;
+    };
+    small.addEventListener('change', collapse);
+    collapse();
+    document
+        .querySelector('[name="sort"]')
+        .addEventListener('change', (event) => event.target.form.requestSubmit());
+    const modes = document.querySelectorAll('[data-view]');
+    function changeLayout(mode) {
+        document.querySelector('.listings .grid')?.classList.toggle('list', mode === 'list');
+        modes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+    }
+    document.querySelector('.view-switch').hidden = false;
+    modes.forEach((button) =>
+        button.addEventListener('click', () => {
+            changeLayout(button.dataset.view);
+            try {
+                sessionStorage.setItem('catalogLayout', button.dataset.view);
+            } catch {}
+        }),
+    );
+    try {
+        changeLayout(sessionStorage.getItem('catalogLayout') || 'grid');
+    } catch {}
+}
+const upload = document.querySelector('[name=productImage]');
+if (upload) {
+    const photo = document.querySelector('[data-preview]');
+    const previous = photo.getAttribute('src');
+    let objectUrl;
+    upload.addEventListener('change', () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = upload.files[0] ? URL.createObjectURL(upload.files[0]) : null;
+        photo.hidden = !(previous || objectUrl);
+        if (!photo.hidden) photo.src = objectUrl || previous;
+        else photo.removeAttribute('src');
+    });
+}
+
+// Keep wide manufacturer graphics readable in portrait product tiles.
+document.querySelectorAll('.tire .visual img').forEach((photo) => {
+    const fit = () => photo.classList.toggle('wide-photo', photo.naturalWidth > photo.naturalHeight * 1.1);
+    if (photo.complete) fit();
+    else photo.addEventListener('load', fit, { once: true });
+});

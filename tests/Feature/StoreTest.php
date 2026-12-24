@@ -71,6 +71,21 @@ class StoreTest extends TestCase
         $this->add()->assertNotFound();
     }
 
+    public function test_home_collections_only_advertise_available_driving_styles(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Sample touring')
+            ->assertDontSee('Next collection');
+
+        $this->tire->update(['type' => 'All-Terrain']);
+        $url = route('products.index', ['type' => 'All-Terrain']);
+        $this->get('/')->assertOk()->assertSee('Next collection')->assertSee($url);
+        $this->get($url)->assertOk()->assertSee('Sample touring');
+
+        $this->tire->update(['stock' => 0]);
+        $this->get('/')->assertOk()->assertDontSee('Next collection')
+            ->assertDontSee($url)->assertDontSee('Sample touring');
+    }
+
     public function test_guest_basket_survives_registration_and_checkout_redirect(): void
     {
         $this->add();

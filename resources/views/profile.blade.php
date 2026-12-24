@@ -1,9 +1,10 @@
 @extends('layouts.app')
 @section('title','My account')
 @section('content')
-<div class="wrap page narrow stack">
+<div class="wrap page stack">
     <div class="kicker">Signed in as {{ auth()->user()->username }}</div>
-    <h1>My account</h1>
+    <h1>My account<em>.</em></h1>
+    <div class="split profile">
     <form class="panel stack" method="post" action="{{ route('profile.update') }}">
         @csrf @method('PUT')
         <h2>Personal details</h2>
@@ -23,5 +24,6 @@
         @include('components.passwords')
         <button class="btn outline">Update password</button>
     </form>
+    </div>
 </div>
 @endsection

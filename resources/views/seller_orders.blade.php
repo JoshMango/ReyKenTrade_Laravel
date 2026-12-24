@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('title','Manage orders')
 @section('content')
-<div class="wrap page narrow stack">
+<div class="wrap page narrow stack workspace">
     <div class="kicker">Seller workspace</div>
-    <h1>Orders</h1>
+    <h1>Orders<em>.</em></h1>
     <form class="management panel">
         <input type="search" name="search" aria-label="Find an order" value="{{ request('search') }}" maxlength="100" placeholder="Order number or name">
         <select name="status" aria-label="Filter by status">

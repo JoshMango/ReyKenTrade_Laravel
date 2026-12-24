@@ -4,6 +4,17 @@
         <div><h3>Order #{{ $order->order_id }}</h3><p>{{ $order->order_date->timezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</p></div>
         <span class="tag hot">{{ $order->order_status==='Undelivered' ? 'Pending' : $order->order_status }}</span>
     </div>
+    @if($order->order_status !== 'Rejected')
+        @php
+            $steps = ['Undelivered'=>'Pending','Confirmed'=>'Confirmed','Shipped'=>'Shipped','Delivered'=>'Delivered'];
+            $current = array_search($order->order_status, array_keys($steps), true);
+        @endphp
+        <ol class="progress" aria-label="Order progress">
+            @foreach($steps as $status=>$step)
+                <li @class(['done'=>$current !== false && $loop->index <= $current]) @if($status===$order->order_status) aria-current="step" @endif>{{ $step }}</li>
+            @endforeach
+        </ol>
+    @endif
     @if($sellerView)
         <div><strong>{{ $order->user->fullname }}</strong> · {{ $order->user->email }}</div>
     @endif

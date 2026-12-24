@@ -1,5 +1,5 @@
 @props(['product'])
-<article class="tire panel">
+<article class="tire">
     <div class="visual">
         @if(!$product->limitPerOrder())<span class="tag">Sold out</span>
         @elseif($product->bestseller)<span class="tag hot">Bestseller</span>@endif
@@ -15,7 +15,7 @@
             @if($product->limitPerOrder() && !auth()->user()?->isSeller())
             <form method="post" action="{{ route('cart.store') }}">
                 @csrf<input type="hidden" name="product_id" value="{{ $product->getKey() }}"><input type="hidden" name="quantity" value="1">
-                <button class="quick" aria-label="Add {{ $product->productName }} to cart"><x-icon name="cart"/></button>
+                <button class="quick" aria-label="Add {{ $product->productName }} to cart"><x-icon name="plus"/></button>
             </form>
             @else <x-icon name="arrow"/> @endif
         </div>

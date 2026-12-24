@@ -57,4 +57,4 @@ Only run database tests against a disposable database. The test suite resets the
 
 ## Assets
 
-Inter and Barlow Condensed are bundled with their licenses in [public/fonts](public/fonts). The tire photos are the supplied catalog files in [uploads](uploads). The [campaign artwork notes](ARTWORK.md) document the original generated landing page assets.
+The storefront uses Unbounded for headlines and Inter for body text. Both are bundled with their licenses in [public/fonts](public/fonts). The tire photos are the supplied catalog files in [uploads](uploads). The [campaign artwork notes](ARTWORK.md) document the owner-supplied hero photo and driving style artwork.

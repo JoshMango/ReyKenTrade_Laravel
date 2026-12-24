@@ -19,5 +19,9 @@
 @case('down')<path d="m6 9 6 6 6-6"/>@break
 @case('plus')<path d="M5 12h14M12 5v14"/>@break
 @case('filter')<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>@break
+@case('diagonal')<path d="M5 19 19 5M5 5h14v14"/>@break
+@case('list')<path d="M3 5h3m4 0h11M3 12h3m4 0h11M3 19h3m4 0h11"/>@break
+@case('grid')<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>@break
+@case('zoom')<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>@break
 @endswitch
 </svg>

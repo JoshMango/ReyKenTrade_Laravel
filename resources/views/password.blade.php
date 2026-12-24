@@ -2,7 +2,8 @@
 @section('title','Reset password')
 @section('content')
 @php($reset = request()->routeIs('password.reset'))
-<div class="auth">
+<div class="auth wrap">
+    <x-account-art/>
     <form class="panel stack" method="post" action="{{ route($reset ? 'password.update' : 'password.email') }}">
         @csrf
         <h1>Reset password</h1>

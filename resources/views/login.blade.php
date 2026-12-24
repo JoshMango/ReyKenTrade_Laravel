@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title','Sign in')
 @section('content')
-<div class="auth">
+<div class="auth wrap">
+    <x-account-art/>
     <form class="panel stack" method="post" action="{{ route('login') }}">
         @csrf
         <div class="kicker">Your account</div>

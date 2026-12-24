@@ -2,12 +2,12 @@
 @section('title','Your cart')
 @section('content')
 <div class="wrap page">
-    <div class="spread heading"><h1>Your cart</h1><a class="link" href="{{ route('products.index') }}">Continue shopping <x-icon name="arrow"/></a></div>
+    <div class="spread heading"><h1>Your cart<em>.</em></h1><a class="link" href="{{ route('products.index') }}">Continue shopping <x-icon name="arrow"/></a></div>
     @if($lines->isEmpty())
         <x-empty title="Your cart is empty" message="Find your tire size and add a set to get started."/>
     @else
     <div class="split">
-        <div class="stack">
+        <div class="cart-items">
             @foreach($lines as $line)
             @php($product = $line->product)
             <article class="panel cart-line">
@@ -37,6 +37,7 @@
             @endforeach
         </div>
         <aside class="panel stack">
+            <div class="kicker">01 / 02 &nbsp; Cart</div>
             <h2>Summary</h2>
             <div class="spread"><span>Tires</span><strong>{{ $lines->sum('quantity') }}</strong></div>
             <div class="spread total"><strong>Total</strong> ₱{{ number_format($lines->sum('cents')/100,2) }}</div>

@@ -2,14 +2,20 @@
 @section('title',$product->productName)
 @section('content')
 <div class="wrap page">
-    <a href="{{ route('products.index') }}" class="link heading"><x-icon name="back"/> All tires</a>
     <div class="duo">
-        <div class="visual detail panel">
+        <div class="visual detail">
             @if($product->bestseller)<span class="tag hot">Bestseller</span>@endif
             @unless(auth()->user()?->isSeller())<x-save :product="$product"/>@endunless
-            <img src="{{ $product->imageUrl() }}" alt="{{ $product->productName }}">
+            <button class="zoom" data-open="photo" aria-label="Enlarge tire photo">
+                <img src="{{ $product->imageUrl() }}" alt="{{ $product->productName }}">
+                <x-icon name="zoom"/>
+            </button>
+            <dialog id="photo" aria-label="Product photograph">
+                <button class="circle" data-close aria-label="Close"><x-icon name="close"/></button>
+                <img src="{{ $product->imageUrl() }}" alt="{{ $product->productName }}">
+            </dialog>
         </div>
-        <div class="stack">
+        <div class="stack specs-copy">
             <div class="kicker">{{ $product->brand }} · {{ $product->type }}</div>
             <h1>{{ $product->productName }}</h1>
             <div class="price">₱{{ number_format($product->productPrice,2) }} <small>per tire</small></div>
@@ -34,7 +40,7 @@
     </div>
     @if($related->isNotEmpty())
     <section class="section">
-        <h2 class="striped">More in this size</h2>
+        <div class="section-head spread"><h2>More in this size<em>.</em></h2><a class="link" href="{{ route('products.index',['size'=>$product->size]) }}">Shop {{ $product->size }} <x-icon name="diagonal"/></a></div>
         <div class="grid">@foreach($related as $other)<x-tire :product="$other"/>@endforeach</div>
     </section>
     @endif

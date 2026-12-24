@@ -4,7 +4,7 @@ The [homepage hero](public/images/reyken-hero.png) is the original PNG supplied 
 
 The built-in ImageGen tool created the two supporting images below, encoded as WebP.
 
-## [Account page background](public/images/track.webp)
+## [Former account page background](public/images/track.webp)
 
 Create a photorealistic, ultra wide 2.6:1 cinematic luxury tire advertisement photograph, edge to edge, no typography or graphics. One heroic black performance tire mounted on a dark gunmetal split-spoke forged racing wheel standing upright by itself on wet, textured black asphalt. Three-quarter view, tack-sharp deeply grooved tread facing left and toward the viewer, beautifully sculpted metallic wheel face visible on the right. Low camera, very powerful stance. The entire wheel is centered at 72% horizontally and 49% vertically, taking up about 82 percent of frame height with space above and below, realistic proportions. The wheel dominates the RIGHT HALF only. Bright white cool studio rim light on top and left tread, vivid red-orange edge light grazing the wheel from behind, little water droplets and grounded reflection. Atmospheric dark charcoal night race track in the distance, long glowing vermilion orange and white horizontal speed light trails sweeping on a shallow diagonal behind the wheel on the right, fine spray and mist lifting off the road, faint orange reflections on wet pavement. High budget motorsport magazine campaign, detailed photographic textures and strong contrast. The LEFT 45 percent is very dark near-black smoky empty negative space fading to black at left edge for later text placement. Restrained, realistic, crisp, premium. No text, no symbols, no branding, no letters, no logos, no car, no extra tires, no people, no border.
 
